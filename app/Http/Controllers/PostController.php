@@ -3,29 +3,50 @@
 namespace App\Http\Controllers;
 
 use App\Models\Post;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
+
 
 class PostController extends Controller
 {
     public function index(): Response {
         return Inertia::render('posts/index',[
-            'posts' => Post::latest()->get()
+            'posts' => Post::with('user')->latest()->get()
         ]);
     }
 
+
+
     public function show(string $id): Response {
         return Inertia::render('posts/show',[
-            'post' => Post::findOrFail($id)
+            'post' => Post::with([
+                'user', 
+                'comments' => fn ($query) => $query->with('user')->latest()
+            ])->findOrFail($id)
         ]);
     }
+
+
 
     public function create(): Response {
         return Inertia::render('posts/create');
     }
 
-    // public function store(): Response {
 
-    // }
+    public function store(Request $request): RedirectResponse {
+        $validated = $request->validate([
+            'title' => 'required|string|min:3|max:225',
+            'body' => 'required|string|min:10|max:225',
+        ]);
+
+        Post::create([...$validated,
+            'user_id' => User::inRandomOrder()->first()->id
+        ]);
+
+        return redirect('/posts');
+    }
 }
