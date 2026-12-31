@@ -48,7 +48,6 @@ function Button({
     return (
         <ButtonPrimitive
             data-slot="button"
-            type="submit"
             className={cn(buttonVariants({ variant, size, className }))}
             {...props}
         />

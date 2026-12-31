@@ -10,12 +10,17 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Form } from "@inertiajs/react";
 import { Input } from "./ui/input";
+import { store } from "@/actions/App/Http/Controllers/CommentController";
 
 interface CommentFormProps {
     postId: number;
+    onCommentAdded?: () => void;
 }
 
-export default function CommentForm({ postId }: CommentFormProps) {
+export default function CommentForm({
+    postId,
+    onCommentAdded,
+}: CommentFormProps) {
     return (
         <Card className="rounded-none ">
             <CardHeader>
@@ -25,8 +30,18 @@ export default function CommentForm({ postId }: CommentFormProps) {
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <Form action="/comments" method="post" className="space-y-4">
-                    {({ errors }) => (
+                <Form
+                    // action="/comments"
+                    // method="post"
+                    action={store()}
+                    className="space-y-4"
+                    resetOnSuccess
+                    onSuccess={() => onCommentAdded?.()}
+                    options={{
+                        only: ["comments"],
+                    }}
+                >
+                    {({ errors, processing }) => (
                         <>
                             <Input
                                 type="hidden"
@@ -42,7 +57,9 @@ export default function CommentForm({ postId }: CommentFormProps) {
                                 />
                                 <InputError message={errors.body} />
                             </div>
-                            <Button>Add Comment</Button>
+                            <Button type="submit" disabled={processing}>
+                                {processing ? "Adding..." : "Add Comment"}
+                            </Button>
                         </>
                     )}
                 </Form>

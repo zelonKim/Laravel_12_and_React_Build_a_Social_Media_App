@@ -15,18 +15,28 @@ class PostController extends Controller
 {
     public function index(): Response {
         return Inertia::render('posts/index',[
-            'posts' => Post::with('user')->latest()->get()
-        ]);
+            'posts' => Post::with('user')->withCount('likes')->latest()->get()
+        ]); 
     }
 
 
-
     public function show(string $id): Response {
+        $post = Post::with('user')->findOrFail($id);
+
         return Inertia::render('posts/show',[
-            'post' => Post::with([
-                'user', 
-                'comments' => fn ($query) => $query->with('user')->latest()
-            ])->findOrFail($id)
+            'post' => $post,
+            'comments' => Inertia::defer( 
+                fn() => $post->comments()->with('user')->latest()->get()
+            ),
+            'likes' => Inertia::defer(
+                fn() => [
+                    'count' => $post->likes()->count(),
+                    'user_has_liked' => $post->likes()->where([
+                                            'ip_address' => request()->ip(),
+                                            'user_agent' => request()->userAgent()
+                                        ])->exists()
+                    ]
+            )
         ]);
     }
 
@@ -37,6 +47,7 @@ class PostController extends Controller
     }
 
 
+    
     public function store(Request $request): RedirectResponse {
         $validated = $request->validate([
             'title' => 'required|string|min:3|max:225',
