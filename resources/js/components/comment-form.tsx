@@ -31,15 +31,10 @@ export default function CommentForm({
             </CardHeader>
             <CardContent>
                 <Form
-                    // action="/comments"
-                    // method="post"
                     action={store()}
                     className="space-y-4"
                     resetOnSuccess
                     onSuccess={() => onCommentAdded?.()}
-                    options={{
-                        only: ["comments"],
-                    }}
                 >
                     {({ errors, processing }) => (
                         <>

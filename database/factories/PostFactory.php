@@ -20,6 +20,7 @@ class PostFactory extends Factory
         return [
           'title' => fake()->sentence(),
            'body' => fake()->paragraphs(3, true),
+           'created_at' => fake()->dateTimeBetween('-1 year', 'now')
         ];
     }
 }

@@ -21,6 +21,10 @@ export interface User {
     comments?: Comment[];
 }
 
+
+
+
+
 export interface Comment {
     id: number;
     body: string;
@@ -44,4 +48,9 @@ export interface Like {
 export interface PostLikeData {
     count: number;
     user_has_liked: boolean;
+}
+
+export interface PageProps {
+    user: User | null;
+    [key: string]: any;
 }

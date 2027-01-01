@@ -9,35 +9,55 @@ import {
 } from "@/components/ui/card";
 import CommentForm from "@/components/comment-form";
 import CommentCard from "@/components/comment-card";
-import { Deferred, usePoll } from "@inertiajs/react";
+import {
+    Deferred,
+    InfiniteScroll,
+    router,
+    usePage,
+    usePoll,
+} from "@inertiajs/react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import CommentList from "@/components/comment-list";
 import LikeButton from "@/components/like-button";
 
-interface PostsShowProps {
-    post: Post;
-    comments: Comment[];
-    likes: PostLikeData;
+interface CursorPaginator<T> {
+    data: T[];
+    next_cursor?: string | null;
 }
 
-export default function PostsShow({ post, comments, likes }: PostsShowProps) {
+interface PostsShowProps {
+    post: Post;
+    comments?: CursorPaginator<Comment>;
+    comments_count?: number;
+    likes?: PostLikeData;
+}
+
+export default function PostsShow({
+    post,
+    comments,
+    likes,
+    comments_count,
+}: PostsShowProps) {
     const commentsSectionRef = useRef<HTMLDivElement>(null);
-    const commentCountRef = useRef(comments?.length ?? 0);
+    const commentCountRef = useRef(comments_count ?? 0);
     const iAmWritingComment = useRef(false);
 
-    const scrollToComments = () =>
+    const { url } = usePage(); // 현재 페이지의 경로를 가져옴.
+
+    usePoll(3000, {
+        only: ["comments_count", "likes"],
+    });
+
+    const scrollToComments = () => {
         commentsSectionRef.current?.scrollIntoView({
             behavior: "smooth",
             block: "start",
         });
-
-    usePoll(3000, {
-        only: ["comments", "likes"],
-    });
+    };
 
     useEffect(() => {
-        const newCommentCount = comments?.length ?? 0;
+        const newCommentCount = comments_count ?? 0;
         if (
             newCommentCount > commentCountRef.current &&
             commentCountRef.current > 0 &&
@@ -47,18 +67,30 @@ export default function PostsShow({ post, comments, likes }: PostsShowProps) {
                 duration: 6000,
                 action: {
                     label: "View Comments",
-                    onClick: scrollToComments,
+                    onClick: () => {
+                        router.visit(url, {
+                            only: ["comments"],
+                            reset: ["comments"],
+                            preserveScroll: false,
+                            onSuccess: () => scrollToComments(),
+                        });
+                    },
                 },
             });
         }
         commentCountRef.current = newCommentCount;
         iAmWritingComment.current = false;
-    }, [comments]);
+    }, [comments_count]);
 
     const handleCommentAdded = () => {
         iAmWritingComment.current = true;
         toast("Comment has been added", {
             description: "Your comment is visible",
+        });
+        router.visit(url, {
+            only: ["comments"],
+            reset: ["comments"],
+            preserveState: true,
         });
     };
 
@@ -101,14 +133,10 @@ export default function PostsShow({ post, comments, likes }: PostsShowProps) {
                     postId={post.id}
                     onCommentAdded={handleCommentAdded}
                 />
+                <CommentList comments={comments?.data ?? []} />
 
                 <div ref={commentsSectionRef}>
-                    <Deferred
-                        data="comments"
-                        fallback={<CommentList comments={comments} />}
-                    >
-                        <CommentList comments={comments} />
-                    </Deferred>
+                    <InfiniteScroll data="comments"></InfiniteScroll>
                 </div>
             </div>
         </AppLayout>
