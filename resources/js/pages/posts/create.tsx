@@ -64,7 +64,7 @@ export default function PostsCreate() {
                                     />
                                     <InputError message={errors.body} />
                                 </div>
-                                <Button>Create</Button>
+                                <Button type="submit">Create</Button>
                             </>
                         )}
                     </Form>

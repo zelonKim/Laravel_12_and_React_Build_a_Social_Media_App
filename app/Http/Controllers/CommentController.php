@@ -16,11 +16,10 @@ class CommentController extends Controller
         
         Comment::create([
             ...$validated,
-            'user_id' => $request->user()->id, // 요청을 보낸 사용자의 id값을 가져옴.
+            'user_id' => $request->user()->id, 
         ]);
         
         return redirect()->back();
     }
 
-   
 }

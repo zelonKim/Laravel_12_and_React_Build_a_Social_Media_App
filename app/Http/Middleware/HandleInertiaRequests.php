@@ -2,7 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Post;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -37,7 +40,18 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            'user' => $request->user()?->toResource(),
+            'auth' => [
+                'user' => $request->user()?->toResource(),
+                'can' => [
+                    'post' => [
+                        'create' => Auth::check() && Gate::allows('create', Post::class) 
+                    ]
+                ]
+            ],
+            'flash' => [
+                'success' => $request->session()->get('success'),
+                'error' => $request->session()->get('error')
+            ]
         ];
 
 

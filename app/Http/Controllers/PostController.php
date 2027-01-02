@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
-
+use Illuminate\Support\Facades\Gate;
 
 class PostController extends Controller
 {
@@ -31,6 +31,10 @@ class PostController extends Controller
 
         return Inertia::render('posts/show',[
             'post' => $post,
+            'can' => [
+                'update' => Auth::check() && Gate::allows('update', $post),
+                'delete' => Auth::check() && Gate::allows('delete', $post),
+            ],
             'comments' => Inertia::scroll( 
                 fn() => $post->comments()->with('user')->latest()->cursorPaginate(5)
             ),
@@ -46,22 +50,67 @@ class PostController extends Controller
     }
 
 
-    public function create(): Response {
+
+    public function create(): Response 
+    {
+        Gate::authorize('create', Post::class);
+
         return Inertia::render('posts/create');
     }
 
 
     
-    public function store(Request $request): RedirectResponse {
+    public function store(Request $request): RedirectResponse 
+    {
+        Gate::authorize('create', Post::class);
+
         $validated = $request->validate([
             'title' => 'required|string|min:3|max:225',
             'body' => 'required|string|min:10|max:225',
         ]);
 
-        Post::create([...$validated,
+        Post::create([
+            ...$validated,
             'user_id' => $request->user()->id,
         ]);
 
-        return redirect('/posts');
+        return redirect('/posts')->with('success', 'Post created successfully!');
     }
+
+
+
+
+     public function edit(Post $post): Response 
+    {
+        Gate::authorize('update', $post);
+
+        return Inertia::render('posts/edit', ['post' => $post]);
+    }
+
+
+    
+    public function update(Request $request, Post $post): RedirectResponse 
+    {
+        Gate::authorize('update', $post);
+
+        $validated = $request->validate([
+            'title' => 'required|string|min:3|max:225',
+            'body' => 'required|string|min:10|max:225',
+        ]);
+
+        $post->update($validated);
+
+        return redirect()->route('posts.show', $post)->with('success', 'Post updated successfully!');
+    }
+
+
+    
+    public function destroy(Post $post): RedirectResponse
+    {
+        Gate::authorize('delete', $post);
+        $post->delete();
+
+        return redirect('/posts')->with('success', 'Post deleted successfully!');
+    }
+
 }
